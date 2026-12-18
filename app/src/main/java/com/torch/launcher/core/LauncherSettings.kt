@@ -13,34 +13,36 @@ class LauncherSettings {
     var defaultMemoryMb: Int
         get() = mm.decodeInt(SettingKey.MEMORY_MB, Defaults.MEMORY_MB)
             .coerceIn(Defaults.MEMORY_MIN_MB, Defaults.MEMORY_MAX_MB)
-        set(value) = mm.encode(
-            SettingKey.MEMORY_MB,
-            value.coerceIn(Defaults.MEMORY_MIN_MB, Defaults.MEMORY_MAX_MB),
-        )
+        set(value) {
+            mm.encode(
+                SettingKey.MEMORY_MB,
+                value.coerceIn(Defaults.MEMORY_MIN_MB, Defaults.MEMORY_MAX_MB),
+            )
+        }
 
     var windowWidth: Int
         get() = mm.decodeInt(SettingKey.WINDOW_WIDTH, Defaults.WINDOW_WIDTH)
-        set(value) = mm.encode(SettingKey.WINDOW_WIDTH, value)
+        set(value) { mm.encode(SettingKey.WINDOW_WIDTH, value) }
 
     var windowHeight: Int
         get() = mm.decodeInt(SettingKey.WINDOW_HEIGHT, Defaults.WINDOW_HEIGHT)
-        set(value) = mm.encode(SettingKey.WINDOW_HEIGHT, value)
+        set(value) { mm.encode(SettingKey.WINDOW_HEIGHT, value) }
 
     var renderer: RendererSpec
         get() = RendererSpec.byId(mm.decodeString(SettingKey.RENDERER_ID, null))
-        set(value) = mm.encode(SettingKey.RENDERER_ID, value.name)
+        set(value) { mm.encode(SettingKey.RENDERER_ID, value.name) }
 
     var playerName: String
         get() = mm.decodeString(SettingKey.PLAYER_NAME, null)?.takeIf { it.isNotBlank() } ?: Defaults.PLAYER_NAME
-        set(value) = mm.encode(SettingKey.PLAYER_NAME, value.trim())
+        set(value) { mm.encode(SettingKey.PLAYER_NAME, value.trim()) }
 
     var javaMajorOverride: Int?
         get() = mm.decodeInt(SettingKey.JAVA_MAJOR, -1).takeIf { it > 0 }
-        set(value) = mm.encode(SettingKey.JAVA_MAJOR, value ?: -1)
+        set(value) { mm.encode(SettingKey.JAVA_MAJOR, value ?: -1) }
 
     var mirror: Mirror
         get() = Mirror.byId(mm.decodeString(SettingKey.MIRROR_ID, null))
-        set(value) = mm.encode(SettingKey.MIRROR_ID, value.id)
+        set(value) { mm.encode(SettingKey.MIRROR_ID, value.id) }
 
     private val _themeMode = MutableStateFlow(mm.decodeInt(SettingKey.THEME_MODE, 0))
     val themeModeFlow: StateFlow<Int> = _themeMode

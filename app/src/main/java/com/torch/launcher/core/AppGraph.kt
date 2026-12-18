@@ -17,6 +17,8 @@ import com.torch.launcher.core.instance.InstanceRepository
 import com.torch.launcher.core.mod.ModRepository
 import com.torch.launcher.core.modpack.ModpackImporter
 import com.torch.launcher.core.network.TorchHttp
+import com.torch.launcher.core.profile.PlayerProfile
+import com.torch.launcher.core.profile.SkinVault
 import com.torch.launcher.core.resource.PackScanner
 import com.torch.launcher.core.runtime.GameLauncher
 import com.torch.launcher.core.runtime.JreManager
@@ -80,6 +82,8 @@ object AppGraph {
     val layoutMarket: com.torch.launcher.input.store.LayoutMarket by lazy {
         com.torch.launcher.input.store.LayoutMarket(http)
     }
+    val profile: PlayerProfile by lazy { PlayerProfile() }
+    val skinVault: SkinVault by lazy { SkinVault(ctx()) }
 
     val crashAnalyzer: CrashAnalyzer get() = CrashAnalyzer
 }

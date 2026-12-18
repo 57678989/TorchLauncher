@@ -62,6 +62,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private val PlankDark = Color(0xFF5E3D1F)
 private val PlankFace = Color(0xFF8A6242)
@@ -89,15 +90,19 @@ fun GameHomePage(
     onLan: () -> Unit,
     onNet: () -> Unit,
     onContinue: () -> Unit,
+    onOpenWardrobe: () -> Unit = {},
+    onCheckIn: () -> Unit = {},
+    onBannerAction: (String) -> Unit = {},
 ) {
-    // 皮肤库：主页左上角「皮肤」点开可选
-    val skins = listOf(
-        Triple(R.drawable.nt_steve_skin, null as Int?, "史蒂夫（默认）"),
-        Triple(R.drawable.nt_skin_jdk21, R.drawable.nt_cape_jdk21, "JDK_21（蓝衣·披风）"),
-    )
-    var skinIdx by rememberSaveable { mutableIntStateOf(0) }
-    var showSkins by rememberSaveable { mutableStateOf(false) }
-    // 网易主页 pnl_player_interaction：点人物弹出动作面板，和人物共用同一份状态
+
+    val vault = com.torch.launcher.core.AppGraph.skinVault
+    val selection by vault.selection.collectAsStateWithLifecycle()
+    val skinPath = vault.resolvedPath()
+    val builtinRes = selection.builtinRes.takeIf { it != 0 }
+        ?: R.drawable.nt_steve_skin
+
+    val builtinCape = if (builtinRes == R.drawable.nt_skin_jdk21) R.drawable.nt_cape_jdk21 else null
+
     val actions = remember { CharacterActions() }
     var showInteract by rememberSaveable { mutableStateOf(false) }
 
@@ -106,7 +111,6 @@ fun GameHomePage(
             val w = maxWidth
             val h = maxHeight
 
-            // 主页静态背景原画
             Image(
                 painterResource(R.drawable.bg_village),
                 null,
@@ -114,24 +118,32 @@ fun GameHomePage(
                 contentScale = ContentScale.Crop,
             )
 
-            // 网易式主页人物：3D 小人站中间，支持 跳跃 / 奔跑 / 下蹲，可换肤 + 披风
+            BannerCarousel(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 62.dp, start = 84.dp, end = 12.dp),
+                onBannerClick = onBannerAction,
+            )
+
             MainScreenCharacter(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 62.dp)
                     .size(width = 158.dp, height = 232.dp),
                 actions = actions,
-                skinRes = skins[skinIdx].first,
-                capeRes = skins[skinIdx].second,
+                skinRes = builtinRes,
+                capeRes = if (skinPath == null) builtinCape else null,
                 showActionBar = false,
                 onCharacterClick = { showInteract = true },
+                skinPath = skinPath,
             )
 
             Column(
                 Modifier
                     .statusBarsPadding()
                     .padding(start = 16.dp, top = 10.dp)
-                    .clickable { showSkins = true },
+                    .clickable { onOpenWardrobe() },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
@@ -158,59 +170,40 @@ fun GameHomePage(
                     style = TextStyle(shadow = Shadow(Color(0xCC000000), Offset(1f, 1f), 2f)),
                 )
                 Text(
-                    skins[skinIdx].third.substringBefore("（"),
+                    skinPath?.let { com.torch.launcher.core.AppGraph.skinVault.list().firstOrNull { e -> e.path == it }?.name }
+                        ?: if (builtinRes == R.drawable.nt_skin_jdk21) "蓝衣披风" else "史蒂夫",
                     fontSize = 9.sp,
                     color = Color(0xFFE8F4D0),
+                    maxLines = 1,
                     style = TextStyle(shadow = Shadow(Color(0xCC000000), Offset(1f, 1f), 2f)),
                 )
             }
 
-            if (showSkins) {
+            Column(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(end = 14.dp, top = 12.dp)
+                    .clickable { onCheckIn() },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Box(
                     Modifier
-                        .matchParentSize()
-                        .background(Color(0x99000000))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { showSkins = false },
-                )
-                Column(
-                    Modifier
-                        .align(Alignment.Center)
-                        .width(250.dp)
-                        .background(CardCream, RoundedCornerShape(10.dp))
-                        .border(3.dp, Color(0xFF5C3A22), RoundedCornerShape(10.dp))
-                        .padding(16.dp),
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFFFFA726))
+                        .border(2.dp, Color(0xFFB26A00), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        "选择皮肤",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF3A2E20),
-                        modifier = Modifier.padding(bottom = 6.dp),
-                    )
-                    skins.forEachIndexed { i, sk ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (i == skinIdx) Color(0xFFE3D2A6) else Color(0x00000000))
-                                .clickable { skinIdx = i; showSkins = false }
-                                .padding(horizontal = 10.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                if (i == skinIdx) "● " else "○ ",
-                                color = Color(0xFF3F7A2A),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(sk.third, color = Color(0xFF3A2E20), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+                    Text("🎁", fontSize = 24.sp)
                 }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "签到",
+                    fontSize = 11.sp,
+                    color = Color(0xFFFFF3D6),
+                    style = TextStyle(shadow = Shadow(Color(0xCC000000), Offset(1f, 1f), 2f)),
+                )
             }
 
             if (showInteract) {
@@ -259,7 +252,7 @@ fun GameHomePage(
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         InteractTile("换皮肤", false, Modifier.weight(1f)) {
                             showInteract = false
-                            showSkins = true
+                            onOpenWardrobe()
                         }
                         Spacer(Modifier.weight(1f))
                         Spacer(Modifier.weight(1f))
@@ -367,7 +360,7 @@ private fun LastPlayedBar(current: Instance?, onLaunch: () -> Unit, onOpenDetail
                 .background(Color(0xFF2B2B2B))
                 .clickable(onClick = onOpenDetail),
         ) {
-            // 主页静态背景原画
+
             Image(
                 painterResource(R.drawable.bg_village),
                 null,
@@ -482,7 +475,6 @@ fun BottomWoodBar(
         }
     }
 }
-
 
 @Composable
 private fun InteractTile(

@@ -58,20 +58,6 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * 网易竖屏主页中间的 3D 小人（史蒂夫）。
- *
- * 做法：用一个极小的软件 3D 渲染器——6 个立方体（头/躯干/双臂/双腿）共 36 个面，
- * 每个面在 64×64 皮肤贴图上取对应的 UV 区域，顶点做 yaw/pitch 旋转 + 部件绕关节旋转，
- * 正交投影后按深度排序，用 android.graphics.Matrix.setPolyToPoly 把贴图四边形贴到屏幕上，
- * 再按面法线和光线的夹角叠一层黑色做明暗。和 Minecraft / 网易一样是真 3D，不是贴图平面。
- *
- * 动作对应 3.1.34 竖屏资源 auto_system_mainscreen_0_ui.plist 里的三个动作图标：
- * mainscreen_icon_actionjump / actionrun / actionsquat → 跳跃、奔跑、下蹲。
- */
-/**
- * 人物动作状态。放到外面（GameHomePage）持有，主页的「玩家互动」面板和人物本身共用同一份。
- */
 class CharacterActions {
     var running by mutableStateOf(false)
     var squatting by mutableStateOf(false)
@@ -95,9 +81,14 @@ fun MainScreenCharacter(
     capeRes: Int? = null,
     showActionBar: Boolean = true,
     onCharacterClick: (() -> Unit)? = null,
+    skinPath: String? = null,
 ) {
     val context = LocalContext.current
-    val skin = remember(skinRes) { prepareSkin(context.resources, skinRes) }
+
+    val skin = remember(skinRes, skinPath) {
+        val fromFile = skinPath?.let { runCatching { BitmapFactory.decodeFile(it) }.getOrNull() }
+        if (fromFile != null) prepareSkinBitmap(fromFile) else prepareSkin(context.resources, skinRes)
+    }
     val cape = remember(capeRes) { capeRes?.let { BitmapFactory.decodeResource(context.resources, it) } }
     val running = actions.running
     val squatting = actions.squatting
@@ -181,12 +172,10 @@ fun MainScreenCharacter(
     }
 }
 
-/**
- * 有些玩家皮肤把像素全画在第二层（帽子/外套/袖子/裤子），第一层是透明的。
- * 那种皮肤直接按第一层 UV 采样会全透明，这里把第二层区域搬到第一层再渲染。
- */
-private fun prepareSkin(res: Resources, resId: Int): Bitmap {
-    val raw = BitmapFactory.decodeResource(res, resId)
+private fun prepareSkin(res: Resources, resId: Int): Bitmap =
+    prepareSkinBitmap(BitmapFactory.decodeResource(res, resId))
+
+private fun prepareSkinBitmap(raw: Bitmap): Bitmap {
     if (raw.width != 64 || raw.height != 64) return raw
     if ((raw.getPixel(8, 8) ushr 24) != 0) return raw
     val out = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
@@ -195,12 +184,12 @@ private fun prepareSkin(res: Resources, resId: Int): Bitmap {
     fun mv(sx: Int, sy: Int, w: Int, h: Int, dx: Int, dy: Int) {
         c.drawBitmap(raw, Rect(sx, sy, sx + w, sy + h), Rect(dx, dy, dx + w, dy + h), p)
     }
-    mv(32, 0, 32, 16, 0, 0)      // 帽子 → 头
-    mv(16, 32, 24, 16, 16, 16)   // 外套 → 身体
-    mv(40, 32, 16, 16, 40, 16)   // 右袖 → 右臂
-    mv(0, 32, 16, 16, 0, 16)     // 右裤 → 右腿
-    mv(48, 48, 16, 16, 32, 48)   // 左袖 → 左臂
-    mv(0, 48, 16, 16, 16, 48)    // 左裤 → 左腿
+    mv(32, 0, 32, 16, 0, 0)
+    mv(16, 32, 24, 16, 16, 16)
+    mv(40, 32, 16, 16, 40, 16)
+    mv(0, 32, 16, 16, 0, 16)
+    mv(48, 48, 16, 16, 32, 48)
+    mv(0, 48, 16, 16, 16, 48)
     return out
 }
 
@@ -218,15 +207,13 @@ private fun ActionBtn(label: String, onClick: () -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------- 3D 数据
-
 private class V3(val x: Float, val y: Float, val z: Float)
 
 private class Face3(
     val p0: V3, val p1: V3, val p2: V3, val p3: V3,
     val nx: Float, val ny: Float, val nz: Float,
     val u: Int, val v: Int, val uw: Int, val vh: Int,
-    val tex: Int = 0,   // 0 = 皮肤贴图，1 = 披风贴图
+    val tex: Int = 0,
 )
 
 private class DrawFace(
@@ -237,7 +224,6 @@ private class DrawFace(
     val tex: Int = 0,
 )
 
-// 各部件在 64×64 皮肤上的 UV：top / bottom / right / front / left / back，每个是 [u, v, w, h]
 private val UV_HEAD = arrayOf(
     intArrayOf(8, 0, 8, 8), intArrayOf(16, 0, 8, 8),
     intArrayOf(0, 8, 8, 8), intArrayOf(8, 8, 8, 8),
@@ -269,7 +255,6 @@ private val UV_LEG_L = arrayOf(
     intArrayOf(24, 52, 4, 12), intArrayOf(28, 52, 4, 12),
 )
 
-/** 生成立方体的 6 个面；pivot+rotDeg 绕 X 轴（手脚关节），yawPivot+yawDeg 绕 Y 轴（脖子转头），顶点和法线一起转 */
 private fun boxFaces(
     x0: Float, x1: Float, y0: Float, y1: Float, z0: Float, z1: Float,
     uv: Array<IntArray>,
@@ -332,8 +317,6 @@ private fun boxFaces(
     )
 }
 
-// ---------------------------------------------------------------- 渲染
-
 private fun DrawScope.drawSteve3D(
     tex: Bitmap,
     cape: Bitmap?,
@@ -346,15 +329,14 @@ private fun DrawScope.drawSteve3D(
     waving: Boolean,
     spinProgress: Float,
 ) {
-    // 模型：脚底 y=0，头顶 y=32，宽 16（-8..8），深 4（-2..2），头深 8（-4..4）
-    val s = min(size.width / 24f, size.height / 36f)   // 每个模型单位占多少像素
+
+    val s = min(size.width / 24f, size.height / 36f)
     val cx = size.width / 2f
     val cy = size.height / 2f
 
     val air = if (jumpProgress > 0.001f && jumpProgress < 0.999f) sin(jumpProgress * PI).toFloat() else 0f
     val lift = air * 5.5f
 
-    // 待机（网易主页那种站桩）：呼吸起伏 + 重心左右轻移 + 抬头张望 + 手臂微摆
     val idle = !running && !squatting && air <= 0.001f
     val breath = if (idle) sin(idlePhase * 2f) else 0f
     val bodyBob = breath * 0.22f
@@ -362,14 +344,12 @@ private fun DrawScope.drawSteve3D(
     val headYaw = if (idle) sin(idlePhase) * 11f else 0f
     val headPitch = if (idle) sin(idlePhase * 2f + 0.8f) * 3.5f else 0f
 
-    // 地面影子
     drawOval(
         color = Color(0x66000000),
         topLeft = Offset(cx - 4.4f * s + swayX * s, cy + 15.2f * s),
         size = Size(8.8f * s, 2f * s),
     )
 
-    // 动作角度（度）。绕 X 轴：正角度 = 下端往后甩
     val run = if (running) sin(runPhase) else 0f
     val idleArm = if (running || squatting) 0f else sin(idlePhase + 1f) * 3f
     val legR = run * 34f - air * 12f
@@ -391,7 +371,6 @@ private fun DrawScope.drawSteve3D(
     val neck = V3(0f, 24f + up + bodyBob, 0f)
     faces += boxFaces(-4f, 4f, 24f + up + bodyBob, 32f + up + bodyBob, -4f, 4f, UV_HEAD, neck, headPitch, neck, headYaw)
 
-    // 披风：背后 z=-2.85，10×16；外侧面(1,1)-(10,16)，内侧面(12,1)-(21,16)
     if (cape != null) {
         val cz = -2.85f
         val ct = 24f + up + bodyBob
@@ -400,7 +379,6 @@ private fun DrawScope.drawSteve3D(
         faces += Face3(V3(-5f, ct, cz + 0.05f), V3(5f, ct, cz + 0.05f), V3(5f, cb, cz + 0.05f), V3(-5f, cb, cz + 0.05f), 0f, 0f, 1f, 12, 1, 10, 16, 1)
     }
 
-    // 相机：绕 Y 轴偏转（3/4 侧脸，能看到侧面才立体），俯仰一点看到头顶
     val baseYaw = -24f + if (running) 0f else sin(idlePhase) * 4f
     val yaw = Math.toRadians((baseYaw + spinProgress * 360f).toDouble())
     val pitch = Math.toRadians(8.0)
@@ -409,7 +387,6 @@ private fun DrawScope.drawSteve3D(
     val cp = cos(pitch).toFloat()
     val sp = sin(pitch).toFloat()
 
-    // 光源方向（视图空间：左上偏前）
     val lx = -0.35f
     val ly = 0.65f
     val lz = 0.68f
@@ -417,7 +394,7 @@ private fun DrawScope.drawSteve3D(
 
     val out = ArrayList<DrawFace>(faces.size)
     for (f in faces) {
-        // 法线旋转后判断是否朝向相机（背面剔除）
+
         val nx1 = f.nx * cyw + f.nz * syw
         val nz1 = -f.nx * syw + f.nz * cyw
         val ny2 = f.ny * cp - nz1 * sp
@@ -433,7 +410,7 @@ private fun DrawScope.drawSteve3D(
                 2 -> f.p2
                 else -> f.p3
             }
-            val py = p.y - 16f + lift      // 以模型中心(0,16,0)为原点，跳跃抬升
+            val py = p.y - 16f + lift
             val x1 = p.x * cyw + p.z * syw
             val z1 = -p.x * syw + p.z * cyw
             val y2 = py * cp - z1 * sp
@@ -450,7 +427,7 @@ private fun DrawScope.drawSteve3D(
 
         out += DrawFace(pts, depth, shading, f.u, f.v, f.uw, f.vh, f.tex)
     }
-    out.sortBy { it.depth }   // 远的先画
+    out.sortBy { it.depth }
 
     drawIntoCanvas { canvas ->
         val nc = canvas.nativeCanvas

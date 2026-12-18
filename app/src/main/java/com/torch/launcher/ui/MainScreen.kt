@@ -42,15 +42,19 @@ import com.torch.launcher.feature.detail.InstanceDetailScreen
 import com.torch.launcher.feature.game.GameActivity
 import com.torch.launcher.feature.home.LauncherViewModel
 import com.torch.launcher.feature.layout.LayoutMarketScreen
+import com.torch.launcher.feature.lobby.LobbyScreen
 import com.torch.launcher.feature.manage.ManageScreen
 import com.torch.launcher.feature.mod.ModScreen
 import com.torch.launcher.feature.netease.BottomWoodBar
+import com.torch.launcher.feature.netease.CheckInSheet
 import com.torch.launcher.feature.netease.FeedPage
 import com.torch.launcher.feature.netease.GameHomePage
 import com.torch.launcher.feature.netease.InstanceListPage
 import com.torch.launcher.feature.resource.PackScreen
 import com.torch.launcher.feature.server.ServerScreen
 import com.torch.launcher.feature.settings.SettingsScreen
+import com.torch.launcher.feature.skin.SkinStealerScreen
+import com.torch.launcher.feature.skin.SkinWardrobeScreen
 
 private const val TAB_FEED = 0
 private const val TAB_FRIENDS = 1
@@ -65,16 +69,19 @@ fun MainScreen(vm: LauncherViewModel = viewModel()) {
     var overlay by rememberSaveable { mutableStateOf("") }
     var showSaves by rememberSaveable { mutableStateOf(false) }
     var showVersions by rememberSaveable { mutableStateOf(false) }
+    var showCheckIn by rememberSaveable { mutableStateOf(false) }
     var lanSignal by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
 
-    BackHandler(enabled = overlay.isNotEmpty() || showSaves || showVersions || tab != TAB_GAME) {
+    BackHandler(enabled = overlay.isNotEmpty() || showSaves || showVersions || showCheckIn || tab != TAB_GAME) {
         val head = overlay.substringBefore(':')
         val arg = overlay.substringAfter(':', "")
         when {
+            showCheckIn -> showCheckIn = false
             showVersions -> showVersions = false
             showSaves -> showSaves = false
             head == "mods" || head == "packs" || head == "crash" -> overlay = "detail:$arg"
+            head == "stealer" -> overlay = "wardrobe"
             overlay.isNotEmpty() -> overlay = ""
             else -> tab = TAB_GAME
         }
@@ -112,6 +119,11 @@ fun MainScreen(vm: LauncherViewModel = viewModel()) {
                 onBack = { overlay = "" },
                 onOpenLayouts = { overlay = "layouts" },
             )
+            "wardrobe" -> SkinWardrobeScreen(
+                onBack = { overlay = "" },
+                onOpenStealer = { overlay = "stealer" },
+            )
+            "stealer" -> SkinStealerScreen(onBack = { overlay = "wardrobe" })
         }
         return
     }
@@ -166,13 +178,14 @@ fun MainScreen(vm: LauncherViewModel = viewModel()) {
             when (tab) {
                 TAB_FEED -> Box(Modifier.statusBarsPadding()) { FeedPage() }
                 TAB_FRIENDS -> Box(Modifier.statusBarsPadding()) {
-                    ServerScreen(onBack = {}, showBack = false, scanSignal = lanSignal)
+                    LobbyScreen(showBack = false, onBack = {}, scanSignal = lanSignal)
                 }
                 TAB_GAME -> GameHomePage(
                     current = state.selected,
                     onLaunch = {
                         state.selected?.let { instance ->
                             vm.markPlayed(instance)
+                            com.torch.launcher.core.AppGraph.profile.recordPlay()
                             launch(instance.id)
                         }
                     },
@@ -184,7 +197,18 @@ fun MainScreen(vm: LauncherViewModel = viewModel()) {
                     onContinue = {
                         state.lastPlayed?.let { instance ->
                             vm.markPlayed(instance)
+                            com.torch.launcher.core.AppGraph.profile.recordPlay()
                             launch(instance.id)
+                        }
+                    },
+                    onOpenWardrobe = { overlay = "wardrobe" },
+                    onCheckIn = { showCheckIn = true },
+                    onBannerAction = { action ->
+                        when (action) {
+                            "checkin" -> showCheckIn = true
+                            "versions" -> showVersions = true
+                            "server" -> tab = TAB_FRIENDS
+                            "skins" -> overlay = "wardrobe"
                         }
                     },
                 )
