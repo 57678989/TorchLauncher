@@ -30,7 +30,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions {
+        jvmTarget = "17"
+        freeCompilerArgs += listOf("-opt-in=androidx.compose.material3.ExperimentalMaterial3Api")
+    }
     buildFeatures { compose = true }
     sourceSets {
         getByName("main") {
@@ -78,6 +81,9 @@ dependencies {
     implementation("com.tencent:mmkv:2.4.3")
     implementation("com.google.code.gson:gson:2.15.0")
     implementation("androidx.appcompat:appcompat:1.8.0")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.constraintlayout:constraintlayout-compose:1.1.1")
+    implementation("sh.calvin.reorderable:reorderable:3.1.0")
 
     // 输入子系统（从 FCL 搬入）依赖
     // TouchController 的启动器侧代理：和游戏内 mod 走 socket 通信

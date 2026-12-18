@@ -13,6 +13,8 @@ object LauncherSettings {
 
     val launcherDarkMode = EnumSetting(mm, "launcherDarkMode", DarkMode.FollowSystem)
 
+    val launcherAnimateSpeedLevel = IntSetting(mm, "launcherAnimateSpeedLevel", 10, 1..30)
+
     class IntSetting(
         private val mm: MMKV,
         private val key: String,
