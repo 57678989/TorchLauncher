@@ -1,0 +1,27 @@
+# 构建产物
+build/
+app/build/
+.gradle/
+.kotlin/
+.pc/
+**/intermediates/
+**/outputs/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# 本地环境
+local.properties
+*.local
+.DS_Store
+
+# IDE
+.idea/
+*.iml
+.cxx/
+
+# 大体积运行时资产（JRE 压缩包 / LWJGL natives，不随源码入库）
+app/src/main/assets/runtime/java/**/*.tar.xz
+app/src/main/assets/runtime/lwjgl/**/*.jar
+app/src/main/assets/runtime/lwjgl/**/natives/
