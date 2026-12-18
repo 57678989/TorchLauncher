@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 通用 -->
     <string name="action_back">返回</string>
     <string name="action_launch">启动</string>
     <string name="action_delete">删除</string>
@@ -10,7 +9,6 @@
     <string name="action_export">导出</string>
     <string name="action_edit">修改</string>
 
-    <!-- 详情页 -->
     <string name="detail_tab_overview">概况</string>
     <string name="detail_tab_mods">模组</string>
     <string name="detail_tab_saves">存档</string>
@@ -60,7 +58,6 @@
     <string name="instance_renderer_section">渲染器与版本隔离</string>
     <string name="instance_renderer_hint">在启动器设置里切换</string>
 
-    <!-- 设置页 -->
     <string name="settings_title">设置</string>
     <string name="settings_section_memory">内存</string>
     <string name="settings_memory_hint">新建实例的默认值</string>
@@ -82,7 +79,6 @@
     <string name="settings_resolution_height">高</string>
     <string name="settings_resolution_hint">0 表示跟随屏幕</string>
 
-    <!-- 主界面 / 版本 / 游戏 -->
 <string name="action_ok">确定</string>
     <string name="action_close">关闭</string>
 <string name="manage_title">版本管理</string>
@@ -104,14 +100,12 @@
     <string name="game_failed">启动失败：%1$s</string>
     <string name="game_quit">退出</string>
     <string name="game_instance_missing">实例不存在：%1$s</string>
-<!-- 安装阶段 -->
     <string name="stage_resolve">解析版本</string>
     <string name="stage_libraries">下载依赖库</string>
     <string name="stage_client">下载客户端</string>
     <string name="stage_assets">下载资源文件</string>
     <string name="stage_natives">校验原生库</string>
     <string name="stage_done">完成</string>
-<!-- 输入系统 -->
     <string name="editor_title">布局编辑</string>
     <string name="editor_add">添加</string>
     <string name="editor_delete">删除</string>
@@ -248,4 +242,15 @@
     <string name="lmarket_src_github">GitHub</string>
     <string name="lmarket_src_mirror">国内镜像</string>
 <string name="nt_continue">继续游戏</string>
+    <string name="generic_confirm">确认</string>
+    <string name="generic_cancel">取消</string>
+    <string name="generic_expand">展开</string>
+    <string name="generic_collapse">收起</string>
+    <string name="generic_in_progress">执行中</string>
+    <string name="generic_input_failed_to_number">输入的内容无法正常解析为数字</string>
+    <string name="generic_input_too_small">输入的数值不能小于 %s</string>
+    <string name="generic_input_too_large">输入的数值不能大于 %s</string>
+    <string name="theme_color_picker_title">颜色选择器</string>
+    <string name="theme_color_picker_edit_hex">编辑 Hex</string>
+    <string name="theme_color_picker_edit_hex_invalid">无效 Hex</string>
 </resources>

@@ -90,14 +90,14 @@ fun GameHomePage(
     onNet: () -> Unit,
     onContinue: () -> Unit,
 ) {
-    // 皮肤库：主页左上角「皮肤」点开可选
+
     val skins = listOf(
         Triple(R.drawable.nt_steve_skin, null as Int?, "史蒂夫（默认）"),
         Triple(R.drawable.nt_skin_jdk21, R.drawable.nt_cape_jdk21, "JDK_21（蓝衣·披风）"),
     )
     var skinIdx by rememberSaveable { mutableIntStateOf(0) }
     var showSkins by rememberSaveable { mutableStateOf(false) }
-    // 网易主页 pnl_player_interaction：点人物弹出动作面板，和人物共用同一份状态
+
     val actions = remember { CharacterActions() }
     var showInteract by rememberSaveable { mutableStateOf(false) }
 
@@ -106,7 +106,6 @@ fun GameHomePage(
             val w = maxWidth
             val h = maxHeight
 
-            // 主页静态背景原画
             Image(
                 painterResource(R.drawable.bg_village),
                 null,
@@ -114,7 +113,6 @@ fun GameHomePage(
                 contentScale = ContentScale.Crop,
             )
 
-            // 网易式主页人物：3D 小人站中间，支持 跳跃 / 奔跑 / 下蹲，可换肤 + 披风
             MainScreenCharacter(
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -367,7 +365,7 @@ private fun LastPlayedBar(current: Instance?, onLaunch: () -> Unit, onOpenDetail
                 .background(Color(0xFF2B2B2B))
                 .clickable(onClick = onOpenDetail),
         ) {
-            // 主页静态背景原画
+
             Image(
                 painterResource(R.drawable.bg_village),
                 null,
@@ -482,7 +480,6 @@ fun BottomWoodBar(
         }
     }
 }
-
 
 @Composable
 private fun InteractTile(

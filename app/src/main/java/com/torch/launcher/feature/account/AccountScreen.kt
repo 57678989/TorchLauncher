@@ -468,4 +468,3 @@ private fun openUrl(ctx: android.content.Context, url: String) {
         )
     }
 }
-

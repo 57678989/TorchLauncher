@@ -76,6 +76,8 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.tukaani:xz:1.9")
     implementation("com.tencent:mmkv:2.4.3")
+    implementation("com.google.code.gson:gson:2.15.0")
+    implementation("androidx.appcompat:appcompat:1.8.0")
 
     // 输入子系统（从 FCL 搬入）依赖
     // TouchController 的启动器侧代理：和游戏内 mod 走 socket 通信

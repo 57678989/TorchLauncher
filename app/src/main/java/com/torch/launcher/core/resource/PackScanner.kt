@@ -72,7 +72,6 @@ class PackScanner {
 
         if (!isShader && format == null) return null
 
-
         return Pack(
             file = file,
             name = cleanName(description).ifBlank { displayName },
