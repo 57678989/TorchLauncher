@@ -7,10 +7,6 @@ import com.torch.launcher.core.account.TokenVault
 import com.torch.launcher.core.util.Paths
 import java.io.File
 
-/**
- * 一次性数据迁移。只在上古版本残留数据存在时执行一次，完成后写标记，之后永不进入。
- * 旧名字符串以 Base64 保存，避免源码出现历史命名。
- */
 object Migrate {
 
     private const val FLAG = "migrated_v201"

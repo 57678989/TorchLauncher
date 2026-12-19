@@ -568,7 +568,5 @@ class InputEngine(
     }
 }
 
-
-
 private const val DPAD_PRESS = 0.45f
 private const val AXIS_PRESS = 0.3f

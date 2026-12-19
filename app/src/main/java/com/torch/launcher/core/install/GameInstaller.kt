@@ -144,7 +144,6 @@ class GameInstaller(
         )
     }
 
-
     data class VerifyReport(val checked: Int, val broken: Int, val failed: List<String>) {
         val ok: Boolean get() = failed.isEmpty()
     }

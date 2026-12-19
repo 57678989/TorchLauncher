@@ -360,4 +360,3 @@ private fun Context.stageLabel(stage: InstallStage): String = when (stage) {
     InstallStage.Natives -> getString(R.string.stage_natives)
     InstallStage.Done -> getString(R.string.stage_done)
 }
-
