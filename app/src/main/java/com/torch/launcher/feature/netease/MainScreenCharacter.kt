@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -149,6 +150,7 @@ fun MainScreenCharacter(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .clipToBounds()
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -439,23 +441,35 @@ private fun DrawScope.drawSteve3D(
         }
         val shadePaint = Paint().apply { isAntiAlias = true }
         val path = Path()
-        val src = FloatArray(8)
+        // 正交投影下每个立方体面都是平行四边形，取 3 个顶点做仿射映射即可（(u,v)、(u+uw,v)、(u,v+vh)）。
+        val src = FloatArray(6)
+        val dst = FloatArray(6)
         for (d in out) {
+            if (d.pts.any { !it.isFinite() }) continue
+            path.reset()
+            path.moveTo(d.pts[0], d.pts[1])
+            path.lineTo(d.pts[2], d.pts[3])
+            path.lineTo(d.pts[4], d.pts[5])
+            path.lineTo(d.pts[6], d.pts[7])
+            path.close()
             src[0] = d.u.toFloat(); src[1] = d.v.toFloat()
             src[2] = (d.u + d.uw).toFloat(); src[3] = d.v.toFloat()
-            src[4] = (d.u + d.uw).toFloat(); src[5] = (d.v + d.vh).toFloat()
-            src[6] = d.u.toFloat(); src[7] = (d.v + d.vh).toFloat()
-            matrix.setPolyToPoly(src, 0, d.pts, 0, 4)
+            src[4] = d.u.toFloat(); src[5] = (d.v + d.vh).toFloat()
+            dst[0] = d.pts[0]; dst[1] = d.pts[1]
+            dst[2] = d.pts[2]; dst[3] = d.pts[3]
+            dst[4] = d.pts[6]; dst[5] = d.pts[7]
+            matrix.reset()
+            if (!matrix.setPolyToPoly(src, 0, dst, 0, 3)) continue
             val bmp = if (d.tex == 1 && cape != null) cape else tex
-            nc.drawBitmap(bmp, matrix, bmpPaint)
+            // drawBitmap(bitmap, matrix, paint) 会画出整张 64×64 图集，必须先把范围裁到当前面，
+            // 否则其余 UV 区域会跟着矩阵铺满整块画布（史蒂夫变成一堵贴图墙）。
+            val save = nc.save()
+            nc.clipPath(path)
+            nc.concat(matrix)
+            nc.drawBitmap(bmp, 0f, 0f, bmpPaint)
+            nc.restoreToCount(save)
             if (d.shading > 4) {
                 shadePaint.color = android.graphics.Color.argb(d.shading, 0, 0, 0)
-                path.reset()
-                path.moveTo(d.pts[0], d.pts[1])
-                path.lineTo(d.pts[2], d.pts[3])
-                path.lineTo(d.pts[4], d.pts[5])
-                path.lineTo(d.pts[6], d.pts[7])
-                path.close()
                 nc.drawPath(path, shadePaint)
             }
         }
